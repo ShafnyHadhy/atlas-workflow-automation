@@ -19,7 +19,7 @@ class StoreWorkflowTest extends TestCase
             'email_verified_at' => now(),
         ]);
 
-        $workspace =  Workspace::factory()->create();
+        $workspace = Workspace::factory()->create();
 
         WorkspaceMembership::factory()->create([
             'user_id' => $user->id,

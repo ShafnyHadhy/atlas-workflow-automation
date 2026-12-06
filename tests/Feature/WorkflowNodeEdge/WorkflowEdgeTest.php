@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Enums\WorkflowNodeType;
 use App\Models\WorkflowEdge;
 use App\Models\WorkflowNode;
 use App\Models\WorkflowVersion;
@@ -47,7 +46,7 @@ class WorkflowEdgeTest extends TestCase
 
         $middleNode = WorkflowNode::factory()->create([
             'workflow_version_id' => $version->id,
-            ]);
+        ]);
 
         $targetNode = WorkflowNode::factory()->create([
             'workflow_version_id' => $version->id,
@@ -86,9 +85,9 @@ class WorkflowEdgeTest extends TestCase
             'target_node_key' => $targetNode->node_key,
         ]);
 
-        $this->assertSame( $sourceNode->node_key, $edge->source_node_key );
+        $this->assertSame($sourceNode->node_key, $edge->source_node_key);
 
-        $this->assertSame( $targetNode->node_key, $edge->target_node_key );
+        $this->assertSame($targetNode->node_key, $edge->target_node_key);
     }
 
     public function test_duplicate_edge_is_not_allowed_within_a_version(): void
@@ -174,12 +173,12 @@ class WorkflowEdgeTest extends TestCase
             ],
         ]);
 
-        $this->assertSame( [
+        $this->assertSame([
             'field' => 'amount',
             'operator' => 'greater_than',
             'value' => 1000,
         ],
-        $edge->condition );
+            $edge->condition);
     }
 
     public function test_deleting_workflow_version_deletes_its_edges(): void

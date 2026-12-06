@@ -8,6 +8,7 @@ use App\Models\WorkflowVersion;
 use App\Models\Workspace;
 use App\Models\WorkspaceMembership;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class UpdateWorkflowDraftRequestTest extends TestCase
@@ -128,7 +129,7 @@ class UpdateWorkflowDraftRequestTest extends TestCase
                 [
                     'nodes' => [
                         [
-                            'node_key' => (string) \Illuminate\Support\Str::uuid(),
+                            'node_key' => (string) Str::uuid(),
                             'type' => 'email',
                             'configuration' => [],
                             'position' => [
@@ -175,7 +176,7 @@ class UpdateWorkflowDraftRequestTest extends TestCase
                 [
                     'nodes' => [
                         [
-                            'node_key' => (string) \Illuminate\Support\Str::uuid(),
+                            'node_key' => (string) Str::uuid(),
                             'type' => 'trigger',
                             'position' => [
                                 'x' => 100,
@@ -221,7 +222,7 @@ class UpdateWorkflowDraftRequestTest extends TestCase
                 [
                     'nodes' => [
                         [
-                            'node_key' => (string) \Illuminate\Support\Str::uuid(),
+                            'node_key' => (string) Str::uuid(),
                             'type' => 'trigger',
                             'configuration' => [],
                             'position' => [],
@@ -348,8 +349,8 @@ class UpdateWorkflowDraftRequestTest extends TestCase
             'status' => 'draft',
         ]);
 
-        $sourceNodeKey = (string) \Illuminate\Support\Str::uuid();
-        $missingNodeKey = (string) \Illuminate\Support\Str::uuid();
+        $sourceNodeKey = (string) Str::uuid();
+        $missingNodeKey = (string) Str::uuid();
 
         $response = $this
             ->actingAs($user)
@@ -403,8 +404,8 @@ class UpdateWorkflowDraftRequestTest extends TestCase
             'status' => 'draft',
         ]);
 
-        $missingNodeKey = (string) \Illuminate\Support\Str::uuid();
-        $targetNodeKey = (string) \Illuminate\Support\Str::uuid();
+        $missingNodeKey = (string) Str::uuid();
+        $targetNodeKey = (string) Str::uuid();
 
         $response = $this
             ->actingAs($user)

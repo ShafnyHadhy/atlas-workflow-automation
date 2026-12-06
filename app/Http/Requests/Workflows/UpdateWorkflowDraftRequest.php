@@ -2,6 +2,9 @@
 
 namespace App\Http\Requests\Workflows;
 
+use Closure;
+use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateWorkflowDraftRequest extends FormRequest
@@ -11,6 +14,9 @@ class UpdateWorkflowDraftRequest extends FormRequest
         return true;
     }
 
+    /**
+     * @return array<string, ValidationRule|array<mixed>|string>
+     */
     public function rules(): array
     {
         return [
@@ -29,16 +35,30 @@ class UpdateWorkflowDraftRequest extends FormRequest
         ];
     }
 
+    /**
+     * @return array<int, Closure(Validator): void>
+     */
     protected function after(): array
     {
         return [
-            function ($validator) {
-                $nodeKeys = collect($this->input('nodes', []))
+            function (Validator $validator): void {
+                $nodes = $this->input('nodes', []);
+                $edges = $this->input('edges', []);
+
+                $nodeKeys = collect(is_array($nodes) ? $nodes : [])
                     ->pluck('node_key')
                     ->filter()
                     ->values();
 
-                foreach ($this->input('edges', []) as $index => $edge) {
+                if (! is_array($edges)) {
+                    return;
+                }
+
+                foreach ($edges as $index => $edge) {
+                    if (! is_array($edge)) {
+                        continue;
+                    }
+
                     if (
                         isset($edge['source_node_key']) &&
                         ! $nodeKeys->contains($edge['source_node_key'])

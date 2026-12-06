@@ -1,5 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import {
     addEdge,
     applyEdgeChanges,
@@ -7,11 +7,14 @@ import {
     Background,
     Controls,
     ReactFlow,
-    type Connection,
-    type Edge,
-    type EdgeChange,
-    type Node,
-    type NodeChange,
+} from '@xyflow/react';
+
+import type {
+    Connection,
+    Edge,
+    EdgeChange,
+    Node,
+    NodeChange,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 
@@ -118,11 +121,11 @@ export default function Show({
 
     const [savedSnapshot, setSavedSnapshot] = useState(currentSnapshot);
 
-    const isDirty = currentSnapshot !== savedSnapshot;
+    const [previousSelectedVersionId, setPreviousSelectedVersionId] = useState(
+        selectedVersion?.id,
+    );
 
-    // Inertia can change the selected version without remounting this page.
-    // Synchronize the canvas whenever the server supplies another version.
-    useEffect(() => {
+    if (previousSelectedVersionId !== selectedVersion?.id) {
         const nextNodes = selectedVersion
             ? mapNodes(selectedVersion.nodes)
             : [];
@@ -131,46 +134,33 @@ export default function Show({
             ? mapEdges(selectedVersion.edges)
             : [];
 
+        setPreviousSelectedVersionId(selectedVersion?.id);
         setNodes(nextNodes);
         setEdges(nextEdges);
 
-        setSavedSnapshot(
-            JSON.stringify(serializeGraph(nextNodes, nextEdges)),
-        );
+        setSavedSnapshot(JSON.stringify(serializeGraph(nextNodes, nextEdges)));
 
         setSaveError(null);
         setActionError(null);
         setValidationErrors({});
-    }, [selectedVersion]);
+    }
 
-    const onNodesChange = useCallback(
-        (changes: NodeChange<EditorNode>[]) => {
-            setNodes((currentNodes) =>
-                applyNodeChanges(changes, currentNodes),
-            );
-        },
-        [],
-    );
+    const isDirty = currentSnapshot !== savedSnapshot;
 
-    const onEdgesChange = useCallback(
-        (changes: EdgeChange[]) => {
-            setEdges((currentEdges) =>
-                applyEdgeChanges(changes, currentEdges),
-            );
-        },
-        [],
-    );
+    const onNodesChange = useCallback((changes: NodeChange<EditorNode>[]) => {
+        setNodes((currentNodes) => applyNodeChanges(changes, currentNodes));
+    }, []);
+
+    const onEdgesChange = useCallback((changes: EdgeChange[]) => {
+        setEdges((currentEdges) => applyEdgeChanges(changes, currentEdges));
+    }, []);
 
     const onConnect = useCallback((connection: Connection) => {
-        setEdges((currentEdges) =>
-            addEdge(connection, currentEdges),
-        );
+        setEdges((currentEdges) => addEdge(connection, currentEdges));
     }, []);
 
     const onNodesDelete = useCallback((deletedNodes: Node[]) => {
-        const deletedIds = new Set(
-            deletedNodes.map((node) => node.id),
-        );
+        const deletedIds = new Set(deletedNodes.map((node) => node.id));
 
         setEdges((currentEdges) =>
             currentEdges.filter(
@@ -182,12 +172,7 @@ export default function Show({
     }, []);
 
     function saveDraft() {
-        if (
-            !selectedVersion ||
-            !isEditable ||
-            !isDirty ||
-            isSaving
-        ) {
+        if (!selectedVersion || !isEditable || !isDirty || isSaving) {
             return;
         }
 
@@ -210,9 +195,7 @@ export default function Show({
                 },
 
                 onError: (errors) => {
-                    setValidationErrors(
-                        errors as Record<string, string>,
-                    );
+                    setValidationErrors(errors as Record<string, string>);
 
                     setSaveError(
                         'Atlas could not save this graph. Review the errors and try again.',
@@ -350,9 +333,7 @@ export default function Show({
                                     type="button"
                                     onClick={saveDraft}
                                     disabled={
-                                        !isDirty ||
-                                        isSaving ||
-                                        isPublishing
+                                        !isDirty || isSaving || isPublishing
                                     }
                                     className="rounded-md border px-4 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50"
                                 >
@@ -363,9 +344,7 @@ export default function Show({
                                     type="button"
                                     onClick={publishDraft}
                                     disabled={
-                                        isDirty ||
-                                        isSaving ||
-                                        isPublishing
+                                        isDirty || isSaving || isPublishing
                                     }
                                     className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
                                 >
@@ -427,18 +406,17 @@ export default function Show({
 
                 {isEditable && (
                     <p className="text-sm text-muted-foreground">
-                        Draft versions can be edited. Publishing validates
-                        the graph and makes this version immutable.
+                        Draft versions can be edited. Publishing validates the
+                        graph and makes this version immutable.
                     </p>
                 )}
 
-                {selectedVersion &&
-                    selectedVersion.status !== 'draft' && (
-                        <p className="text-sm text-muted-foreground">
-                            This version is read-only. Create a new draft
-                            to make changes.
-                        </p>
-                    )}
+                {selectedVersion && selectedVersion.status !== 'draft' && (
+                    <p className="text-sm text-muted-foreground">
+                        This version is read-only. Create a new draft to make
+                        changes.
+                    </p>
+                )}
 
                 {/* Errors */}
                 {saveError && (
@@ -486,9 +464,7 @@ export default function Show({
                                     : undefined
                             }
                             onConnect={
-                                isEditable && !isSaving
-                                    ? onConnect
-                                    : undefined
+                                isEditable && !isSaving ? onConnect : undefined
                             }
                             onNodesDelete={
                                 isEditable && !isSaving
@@ -516,8 +492,8 @@ export default function Show({
                         </h2>
 
                         <p className="mt-2 text-sm text-muted-foreground">
-                            Create a workflow version before editing or
-                            viewing its graph.
+                            Create a workflow version before editing or viewing
+                            its graph.
                         </p>
                     </div>
                 )}

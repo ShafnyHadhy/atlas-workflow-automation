@@ -41,8 +41,7 @@ class WorkspaceListingTest extends TestCase
 
         $response->assertOk();
 
-        $response->assertInertia(fn ($page) =>
-            $page->component('workspaces/index')
+        $response->assertInertia(fn ($page) => $page->component('workspaces/index')
         );
     }
 
@@ -80,12 +79,11 @@ class WorkspaceListingTest extends TestCase
 
         $response->assertOk();
 
-        $response->assertInertia(fn ($page) =>
-            $page
-                ->component('workspaces/index')
-                ->has('workspaces', 1)
-                ->where('workspaces.0.id', $userWorkspace->id)
-                ->where('workspaces.0.name', 'Acme Finance')
+        $response->assertInertia(fn ($page) => $page
+            ->component('workspaces/index')
+            ->has('workspaces', 1)
+            ->where('workspaces.0.id', $userWorkspace->id)
+            ->where('workspaces.0.name', 'Acme Finance')
         );
     }
 }

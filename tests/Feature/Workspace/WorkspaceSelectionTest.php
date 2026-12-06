@@ -6,7 +6,7 @@ use App\Models\WorkspaceMembership;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-Class WorkspaceSelectionTest extends TestCase
+class WorkspaceSelectionTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -58,7 +58,7 @@ Class WorkspaceSelectionTest extends TestCase
         $workspace = Workspace::factory()->create();
 
         $response = $this
-            ->post( "/workspaces/{$workspace->slug}/select" );
+            ->post("/workspaces/{$workspace->slug}/select");
 
         $response->assertRedirect(route('login'));
     }
@@ -94,7 +94,7 @@ Class WorkspaceSelectionTest extends TestCase
         $response->assertOk();
 
         $response->assertInertia(fn ($page) => $page
-            ->where('workspace.id', $workspaceB->id) );
+            ->where('workspace.id', $workspaceB->id));
     }
 
     public function test_removed_membership_prevents_access_even_if_workspace_is_active_in_session(): void
@@ -156,7 +156,7 @@ Class WorkspaceSelectionTest extends TestCase
         ]);
 
         $this->actingAs($user)
-            ->withSession([ 'active_workspace_id' => $workspaceA->id, ])
+            ->withSession(['active_workspace_id' => $workspaceA->id])
             ->post("/workspaces/{$workspaceB->slug}/select")
             ->assertRedirect();
 

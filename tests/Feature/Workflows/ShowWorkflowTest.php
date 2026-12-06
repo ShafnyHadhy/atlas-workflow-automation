@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Workflows;
 
-use Illuminate\Support\Str;
 use App\Enums\WorkflowNodeType;
 use App\Enums\WorkflowVersionStatus;
 use App\Models\User;
@@ -10,6 +9,7 @@ use App\Models\Workflow;
 use App\Models\Workspace;
 use App\Models\WorkspaceMembership;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class ShowWorkflowTest extends TestCase

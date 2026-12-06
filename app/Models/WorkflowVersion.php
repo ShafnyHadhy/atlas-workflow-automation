@@ -3,22 +3,27 @@
 namespace App\Models;
 
 use App\Enums\WorkflowVersionStatus;
-use App\Models\WorkflowNode;
+use Carbon\CarbonImmutable;
+use Database\Factories\WorkflowVersionFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * @property WorkflowVersionStatus $status
+ * @property CarbonImmutable|null $published_at
+ */
 class WorkflowVersion extends Model
 {
-    /** @use HasFactory<\Database\Factories\WorkflowVersionFactory> */
+    /** @use HasFactory<WorkflowVersionFactory> */
     use HasFactory;
 
     protected $fillable = [
         'workflow_id',
         'version_number',
         'status',
-        'published_at'
+        'published_at',
     ];
 
     protected function casts(): array
@@ -29,16 +34,19 @@ class WorkflowVersion extends Model
         ];
     }
 
+    /** @return BelongsTo<Workflow, $this> */
     public function workflow(): BelongsTo
     {
         return $this->belongsTo(Workflow::class);
     }
 
+    /** @return HasMany<WorkflowNode, $this> */
     public function nodes(): HasMany
     {
         return $this->hasMany(WorkflowNode::class);
     }
 
+    /** @return HasMany<WorkflowEdge, $this> */
     public function edges(): HasMany
     {
         return $this->hasMany(WorkflowEdge::class);

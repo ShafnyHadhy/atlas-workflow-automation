@@ -1,7 +1,7 @@
-import { Head, Link, useForm } from '@inertiajs/react';
-import type { Workflow } from '@/types/workflow';
-import type { Workspace } from '@/types/workspace'
 import { useState } from 'react';
+import { Head, Link, useForm } from '@inertiajs/react';
+import type { Workspace } from '@/types/workspace';
+import type { Workflow } from '@/types/workflow';
 
 type Props = {
     workspace: Workspace;
@@ -9,7 +9,6 @@ type Props = {
 };
 
 export default function Show({ workspace, workflows }: Props) {
-
     const [isCreating, setIsCreating] = useState(false);
 
     const form = useForm({
@@ -23,18 +22,16 @@ export default function Show({ workspace, workflows }: Props) {
 
             <div className="p-10">
                 <div className="flex items-center justify-between">
-                    <h2 className="text-xl font-semibold">
-                        Workflows
-                    </h2>
+                    <h2 className="text-xl font-semibold">Workflows</h2>
 
-                    { !isCreating ?
+                    {!isCreating ? (
                         <button
                             type="button"
                             onClick={() => setIsCreating(true)}
                         >
                             Create Workflow
                         </button>
-                    :
+                    ) : (
                         <button
                             type="button"
                             className="text-red-600"
@@ -42,11 +39,10 @@ export default function Show({ workspace, workflows }: Props) {
                         >
                             Close
                         </button>
-                    }
-
+                    )}
                 </div>
 
-                { isCreating && (
+                {isCreating && (
                     <form
                         className="mt-4 space-y-4 rounded-lg border p-4"
                         onSubmit={(event) => {
@@ -94,7 +90,10 @@ export default function Show({ workspace, workflows }: Props) {
                                 id="workflow-description"
                                 value={form.data.description}
                                 onChange={(event) =>
-                                    form.setData('description', event.target.value)
+                                    form.setData(
+                                        'description',
+                                        event.target.value,
+                                    )
                                 }
                                 className="mt-1 w-full rounded-md border px-3 py-2"
                                 rows={3}
@@ -108,10 +107,7 @@ export default function Show({ workspace, workflows }: Props) {
                         </div>
 
                         <div className="flex gap-2">
-                            <button
-                                type="submit"
-                                disabled={form.processing}
-                            >
+                            <button type="submit" disabled={form.processing}>
                                 {form.processing
                                     ? 'Creating...'
                                     : 'Create Workflow'}
@@ -142,9 +138,7 @@ export default function Show({ workspace, workflows }: Props) {
                                 key={workflow.id}
                                 className="rounded-lg border p-4"
                             >
-                                <h3 className="font-medium">
-                                    {workflow.name}
-                                </h3>
+                                <h3 className="font-medium">{workflow.name}</h3>
 
                                 {workflow.description && (
                                     <p className="mt-1 text-sm text-muted-foreground">
@@ -170,6 +164,5 @@ export default function Show({ workspace, workflows }: Props) {
                 )}
             </div>
         </>
-
     );
 }

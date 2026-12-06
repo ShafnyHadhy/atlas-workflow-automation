@@ -11,6 +11,7 @@ use App\Models\WorkflowNode;
 use App\Models\WorkflowVersion;
 use App\Models\Workspace;
 use App\Models\WorkspaceMembership;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -177,7 +178,7 @@ class UpdateWorkflowDraftTest extends TestCase
             'condition' => null,
         ]);
 
-        $this->expectException(\Illuminate\Database\QueryException::class);
+        $this->expectException(QueryException::class);
 
         app(UpdateWorkflowDraft::class)->execute(
             version: $version,

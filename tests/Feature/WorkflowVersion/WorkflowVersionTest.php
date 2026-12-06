@@ -7,7 +7,6 @@ use App\Models\Workflow;
 use App\Models\WorkflowVersion;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Foundation\Testing\WithFaker;
 use Tests\TestCase;
 
 class WorkflowVersionTest extends TestCase
@@ -46,7 +45,7 @@ class WorkflowVersionTest extends TestCase
         $this->assertCount(2, $workflow->versions);
     }
 
-     public function test_version_number_must_be_unique_within_a_workflow(): void
+    public function test_version_number_must_be_unique_within_a_workflow(): void
     {
         $workflow = Workflow::factory()->create();
 

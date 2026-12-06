@@ -133,6 +133,10 @@ class ValidateWorkflowGraph
         }
     }
 
+    /**
+     * @param  array<string, list<string>>  $adjacency
+     * @return array<string, bool>
+     */
     private function reachable(string $start, array $adjacency): array
     {
         $visited = [];

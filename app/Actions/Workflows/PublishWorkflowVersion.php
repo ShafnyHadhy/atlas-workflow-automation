@@ -48,7 +48,7 @@ class PublishWorkflowVersion
             $draft->published_at = now();
             $draft->save();
 
-            return $draft->fresh(['nodes', 'edges']);
+            return $draft->load(['nodes', 'edges']);
         });
     }
 }

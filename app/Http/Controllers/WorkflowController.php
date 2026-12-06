@@ -23,8 +23,7 @@ class WorkflowController extends Controller
         StoreWorkflowRequest $request,
         Workspace $workspace,
         CreateWorkflow $createWorkflow
-    ): RedirectResponse
-    {
+    ): RedirectResponse {
         $workflow = $createWorkflow->execute(
             workspace: $workspace,
             name: $request->string('name')->toString(),

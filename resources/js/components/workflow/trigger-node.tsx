@@ -9,18 +9,13 @@ type Props = {
 export default function TriggerNode({ data }: Props) {
     return (
         <div className="min-w-48 rounded-lg border bg-background p-4 shadow-sm">
-            <div className="text-sm font-medium">
-                Trigger
-            </div>
+            <div className="text-sm font-medium">Trigger</div>
 
             <div className="mt-1 text-sm text-muted-foreground">
                 {data.label ?? 'Trigger'}
             </div>
 
-            <Handle
-                type="source"
-                position={Position.Bottom}
-            />
+            <Handle type="source" position={Position.Bottom} />
         </div>
     );
 }

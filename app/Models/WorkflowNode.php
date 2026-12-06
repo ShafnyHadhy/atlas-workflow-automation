@@ -3,13 +3,19 @@
 namespace App\Models;
 
 use App\Enums\WorkflowNodeType;
+use Database\Factories\WorkflowNodeFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * @property WorkflowNodeType $type
+ * @property array<array-key, mixed> $configuration
+ * @property array<array-key, mixed> $position
+ */
 class WorkflowNode extends Model
 {
-    /** @use HasFactory<\Database\Factories\WorkflowNodeFactory> */
+    /** @use HasFactory<WorkflowNodeFactory> */
     use HasFactory;
 
     protected $fillable = [

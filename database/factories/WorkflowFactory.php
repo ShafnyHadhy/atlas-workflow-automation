@@ -16,7 +16,6 @@ class WorkflowFactory extends Factory
      *
      * @return array<string, mixed>
      */
-
     protected $model = Workflow::class;
 
     public function definition(): array

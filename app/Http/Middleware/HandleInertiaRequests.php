@@ -77,6 +77,9 @@ class HandleInertiaRequests extends Middleware
         return $workspace;
     }
 
+    /**
+     * @return Collection<int, Workspace>
+     */
     private function resolveAvailableWorkspaces(Request $request): Collection
     {
         if (! $request->user()) {

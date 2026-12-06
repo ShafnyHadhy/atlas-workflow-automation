@@ -8,7 +8,6 @@ use App\Actions\Workflows\PublishWorkflowVersion;
 use App\Enums\WorkflowNodeType;
 use App\Enums\WorkflowVersionStatus;
 use App\Models\Workflow;
-use App\Models\WorkflowVersion;
 use App\Models\Workspace;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;

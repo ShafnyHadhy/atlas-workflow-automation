@@ -11,7 +11,7 @@ use Illuminate\Support\Str;
 
 class CreateWorkflow
 {
-    public function execute( Workspace $workspace, string $name, ?string $description = null ): Workflow
+    public function execute(Workspace $workspace, string $name, ?string $description = null): Workflow
     {
         return DB::transaction(function () use ($workspace, $name, $description) {
 
@@ -19,7 +19,7 @@ class CreateWorkflow
                 'workspace_id' => $workspace->id,
                 'name' => $name,
                 'slug' => $this->generateUniqueSlug($workspace, $name),
-                'description' => $description
+                'description' => $description,
             ]);
 
             $version = $workflow->versions()->create([
@@ -74,7 +74,7 @@ class CreateWorkflow
         });
     }
 
-    private function generateUniqueSlug( Workspace $workspace, string $name ): string
+    private function generateUniqueSlug(Workspace $workspace, string $name): string
     {
         $baseSlug = Str::slug($name);
         $slug = $baseSlug;
@@ -84,7 +84,7 @@ class CreateWorkflow
             $workspace->workflows()
                 ->where('slug', $slug)
                 ->exists()
-        ){
+        ) {
             $slug = "{$baseSlug}-{$counter}";
             $counter++;
         }

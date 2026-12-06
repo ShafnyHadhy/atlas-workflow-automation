@@ -2,13 +2,14 @@
 
 namespace App\Models;
 
+use Database\Factories\WorkflowEdgeFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class WorkflowEdge extends Model
 {
-    /** @use HasFactory<\Database\Factories\WorkflowEdgeFactory> */
+    /** @use HasFactory<WorkflowEdgeFactory> */
     use HasFactory;
 
     protected $fillable = [
@@ -25,6 +26,7 @@ class WorkflowEdge extends Model
         ];
     }
 
+    /** @return BelongsTo<WorkflowVersion, $this> */
     public function workflowVersion(): BelongsTo
     {
         return $this->belongsTo(WorkflowVersion::class);

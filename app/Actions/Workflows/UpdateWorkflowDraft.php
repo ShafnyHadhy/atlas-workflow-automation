@@ -6,8 +6,28 @@ use App\Enums\WorkflowVersionStatus;
 use App\Models\WorkflowVersion;
 use Illuminate\Support\Facades\DB;
 
+/**
+ * @phpstan-type WorkflowNodePayload array{
+ *     node_key: string,
+ *     type: 'trigger'|'action'|'end',
+ *     configuration: array<array-key, mixed>,
+ *     position: array{
+ *         x: int|float|numeric-string,
+ *         y: int|float|numeric-string
+ *     }
+ * }
+ * @phpstan-type WorkflowEdgePayload array{
+ *     source_node_key: string,
+ *     target_node_key: string,
+ *     condition?: array<array-key, mixed>|null
+ * }
+ */
 class UpdateWorkflowDraft
 {
+    /**
+     * @param  array<array-key, WorkflowNodePayload>  $nodes
+     * @param  array<array-key, WorkflowEdgePayload>  $edges
+     */
     public function execute(
         WorkflowVersion $version,
         array $nodes,

@@ -17,7 +17,6 @@ class WorkflowVersionFactory extends Factory
      *
      * @return array<string, mixed>
      */
-
     protected $model = WorkflowVersion::class;
 
     public function definition(): array

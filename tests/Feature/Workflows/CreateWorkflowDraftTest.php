@@ -7,7 +7,6 @@ use App\Actions\Workflows\CreateWorkflowDraft;
 use App\Actions\Workflows\PublishWorkflowVersion;
 use App\Enums\WorkflowVersionStatus;
 use App\Models\Workflow;
-use App\Models\WorkflowVersion;
 use App\Models\Workspace;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
