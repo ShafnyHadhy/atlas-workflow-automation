@@ -23,7 +23,7 @@ return new class extends Migration
                 ->constrained()
                 ->cascadeOnDelete();
 
-            $table->string('role',20);
+            $table->string('role', 20);
 
             $table->unique(['user_id', 'workspace_id']);
 

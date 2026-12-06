@@ -52,11 +52,13 @@ class User extends Authenticatable implements PasskeyUser
         ];
     }
 
+    /** @return HasMany<WorkspaceMembership, $this> */
     public function workspaceMembers(): HasMany
     {
         return $this->hasMany(WorkspaceMembership::class);
     }
 
+    /** @return BelongsToMany<Workspace, $this> */
     public function workspaces(): BelongsToMany
     {
         return $this->belongsToMany(Workspace::class, 'workspace_memberships')

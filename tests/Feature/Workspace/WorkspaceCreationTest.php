@@ -2,9 +2,9 @@
 
 namespace Tests\Feature\Workspace;
 
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use App\Models\User;
 use App\Models\Workspace;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class WorkspaceCreationTest extends TestCase

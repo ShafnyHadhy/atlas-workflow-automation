@@ -8,9 +8,7 @@ export function WorkspaceSwitcher() {
         <div>
             <p>Current workspace:</p>
 
-            <strong>
-                {currentWorkspace?.name ?? 'Select a workspace'}
-            </strong>
+            <strong>{currentWorkspace?.name ?? 'Select a workspace'}</strong>
 
             <div>
                 {availableWorkspaces.map((workspace: Workspace) => (
@@ -19,9 +17,7 @@ export function WorkspaceSwitcher() {
                         type="button"
                         disabled={workspace.id === currentWorkspace?.id}
                         onClick={() =>
-                            router.post(
-                                `/workspaces/${workspace.slug}/select`,
-                            )
+                            router.post(`/workspaces/${workspace.slug}/select`)
                         }
                     >
                         {workspace.name}
