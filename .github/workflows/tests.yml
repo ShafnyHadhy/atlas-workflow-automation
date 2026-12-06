@@ -68,6 +68,9 @@ jobs:
           cp .env.example .env
           php artisan key:generate
 
+      - name: Generate Wayfinder files
+        run: php artisan wayfinder:generate --with-form --no-interaction
+
       - name: Run database migrations
         run: php artisan migrate --force
 
