@@ -146,4 +146,28 @@ class StoreWorkflowTest extends TestCase
             ])
         );
     }
+
+    public function test_viewer_cannot_create_a_workflow(): void
+    {
+        $user = User::factory()->create([
+            'email_verified_at' => now(),
+        ]);
+
+        $workspace = Workspace::factory()->create();
+
+        WorkspaceMembership::factory()->create([
+            'user_id' => $user->id,
+            'workspace_id' => $workspace->id,
+            'role' => 'viewer',
+        ]);
+
+        $response = $this
+            ->actingAs($user)
+            ->post("/workspaces/{$workspace->slug}/workflows", [
+                'name' => 'Unauthorized Workflow',
+                'description' => 'This should not be created.',
+            ]);
+
+        $response->assertForbidden();
+    }
 }
