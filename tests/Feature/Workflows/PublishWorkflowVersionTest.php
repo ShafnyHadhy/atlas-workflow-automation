@@ -8,8 +8,10 @@ use App\Actions\Workflows\PublishWorkflowVersion;
 use App\Enums\WorkflowNodeType;
 use App\Enums\WorkflowVersionStatus;
 use App\Models\Workflow;
+use App\Models\WorkflowVersion;
 use App\Models\Workspace;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
@@ -23,6 +25,19 @@ class PublishWorkflowVersionTest extends TestCase
             Workspace::factory()->create(),
             'Invoice Processing',
         );
+    }
+
+    private function createActionNode(WorkflowVersion $draft): void
+    {
+        $draft->nodes()->create([
+            'node_key' => (string) Str::uuid(),
+            'type' => WorkflowNodeType::Action,
+            'configuration' => [],
+            'position' => [
+                'x' => 200,
+                'y' => 200,
+            ],
+        ]);
     }
 
     public function test_it_publishes_a_valid_draft(): void
@@ -238,6 +253,227 @@ class PublishWorkflowVersionTest extends TestCase
         $this->assertSame(
             WorkflowVersionStatus::Published,
             $published->fresh()->status,
+        );
+    }
+
+    public function test_it_accepts_a_direct_trigger_to_end_graph(): void
+    {
+        $workflow = $this->createWorkflow();
+
+        $draft = $workflow->versions()
+            ->with('nodes')
+            ->firstOrFail();
+
+        $trigger = $draft->nodes->firstWhere(
+            'type',
+            WorkflowNodeType::Trigger,
+        );
+
+        $action = $draft->nodes->firstWhere(
+            'type',
+            WorkflowNodeType::Action,
+        );
+
+        $end = $draft->nodes->firstWhere(
+            'type',
+            WorkflowNodeType::End,
+        );
+
+        $this->assertNotNull($trigger);
+        $this->assertNotNull($action);
+        $this->assertNotNull($end);
+
+        // Remove the existing connections and Action node.
+        $draft->edges()->delete();
+        $action->delete();
+
+        // Connect Trigger directly to End.
+        $draft->edges()->create([
+            'source_node_key' => $trigger->node_key,
+            'target_node_key' => $end->node_key,
+            'condition' => null,
+        ]);
+
+        $published = app(PublishWorkflowVersion::class)
+            ->execute($draft);
+
+        $this->assertSame(
+            WorkflowVersionStatus::Published,
+            $published->status,
+        );
+    }
+
+    public function test_it_rejects_a_branching_graph(): void
+    {
+        $workflow = $this->createWorkflow();
+
+        $draft = $workflow->versions()
+            ->with('nodes', 'edges')
+            ->firstOrFail();
+
+        $trigger = $draft->nodes->firstWhere(
+            'type',
+            WorkflowNodeType::Trigger,
+        );
+
+        $action = $draft->nodes->firstWhere(
+            'type',
+            WorkflowNodeType::Action,
+        );
+
+        $end = $draft->nodes->firstWhere(
+            'type',
+            WorkflowNodeType::End,
+        );
+
+        $this->assertNotNull($trigger);
+        $this->assertNotNull($action);
+        $this->assertNotNull($end);
+
+        $this->createActionNode($draft);
+
+        $secondAction = $draft->nodes()
+            ->where('type', WorkflowNodeType::Action->value)
+            ->where('node_key', '!=', $action->node_key)
+            ->firstOrFail();
+
+        // Remove the original connections.
+        $draft->edges()->delete();
+
+        // Create two paths from Trigger to End.
+        $draft->edges()->createMany([
+            [
+                'source_node_key' => $trigger->node_key,
+                'target_node_key' => $action->node_key,
+                'condition' => null,
+            ],
+            [
+                'source_node_key' => $trigger->node_key,
+                'target_node_key' => $secondAction->node_key,
+                'condition' => null,
+            ],
+            [
+                'source_node_key' => $action->node_key,
+                'target_node_key' => $end->node_key,
+                'condition' => null,
+            ],
+            [
+                'source_node_key' => $secondAction->node_key,
+                'target_node_key' => $end->node_key,
+                'condition' => null,
+            ],
+        ]);
+
+        try {
+            app(PublishWorkflowVersion::class)->execute($draft);
+
+            $this->fail('A branching graph must not be published.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('graph', $exception->errors());
+        }
+
+        $this->assertSame(
+            WorkflowVersionStatus::Draft,
+            $draft->fresh()->status,
+        );
+    }
+
+    public function test_it_rejects_a_merging_graph(): void
+    {
+        $workflow = $this->createWorkflow();
+
+        $draft = $workflow->versions()
+            ->with('nodes')
+            ->firstOrFail();
+
+        $trigger = $draft->nodes->firstWhere(
+            'type',
+            WorkflowNodeType::Trigger,
+        );
+
+        $action = $draft->nodes->firstWhere(
+            'type',
+            WorkflowNodeType::Action,
+        );
+
+        $end = $draft->nodes->firstWhere(
+            'type',
+            WorkflowNodeType::End,
+        );
+
+        $this->assertNotNull($trigger);
+        $this->assertNotNull($action);
+        $this->assertNotNull($end);
+
+        $this->createActionNode($draft);
+
+        $secondAction = $draft->nodes()
+            ->where('type', WorkflowNodeType::Action->value)
+            ->where('node_key', '!=', $action->node_key)
+            ->firstOrFail();
+
+        // Remove the original connections.
+        $draft->edges()->delete();
+
+        // Both Action A and the Trigger connect to Action B.
+        $draft->edges()->createMany([
+            [
+                'source_node_key' => $trigger->node_key,
+                'target_node_key' => $action->node_key,
+                'condition' => null,
+            ],
+            [
+                'source_node_key' => $trigger->node_key,
+                'target_node_key' => $secondAction->node_key,
+                'condition' => null,
+            ],
+            [
+                'source_node_key' => $action->node_key,
+                'target_node_key' => $secondAction->node_key,
+                'condition' => null,
+            ],
+            [
+                'source_node_key' => $secondAction->node_key,
+                'target_node_key' => $end->node_key,
+                'condition' => null,
+            ],
+        ]);
+
+        try {
+            app(PublishWorkflowVersion::class)->execute($draft);
+
+            $this->fail('A merging graph must not be published.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('graph', $exception->errors());
+        }
+
+        $this->assertSame(
+            WorkflowVersionStatus::Draft,
+            $draft->fresh()->status,
+        );
+    }
+
+    public function test_it_rejects_a_disconnected_node(): void
+    {
+        $workflow = $this->createWorkflow();
+
+        $draft = $workflow->versions()
+            ->with('nodes')
+            ->firstOrFail();
+
+        $this->createActionNode($draft);
+
+        try {
+            app(PublishWorkflowVersion::class)->execute($draft);
+
+            $this->fail('A disconnected node must not be published.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('graph', $exception->errors());
+        }
+
+        $this->assertSame(
+            WorkflowVersionStatus::Draft,
+            $draft->fresh()->status,
         );
     }
 }
