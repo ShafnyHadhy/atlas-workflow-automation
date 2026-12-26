@@ -22,11 +22,27 @@ import TriggerNode from '@/components/workflow/trigger-node';
 import ActionNode from '@/components/workflow/action-node';
 import EndNode from '@/components/workflow/end-node';
 
+type JsonValue =
+    | string
+    | number
+    | boolean
+    | null
+    | JsonValue[]
+    | { [key: string]: JsonValue };
+
+type JsonObject = {
+    [key: string]: JsonValue;
+};
+
+type EditorNodeData = JsonObject & {
+    label: string;
+};
+
 type WorkflowNode = {
     id: number;
     node_key: string;
     type: 'trigger' | 'action' | 'end';
-    configuration: Record<string, unknown>;
+    configuration: JsonObject;
     position: { x: number; y: number };
 };
 
@@ -75,7 +91,7 @@ type Props = {
     selected_version: SelectedVersion | null;
 };
 
-type EditorNode = Node<{ label: string }>;
+type EditorNode = Node<EditorNodeData>;
 
 const nodeTypes = {
     trigger: TriggerNode,
@@ -585,6 +601,7 @@ function mapNodes(nodes: WorkflowNode[]): EditorNode[] {
         type: node.type,
         position: node.position,
         data: {
+            ...node.configuration,
             label: getNodeLabel(node),
         },
     }));
@@ -612,7 +629,7 @@ function serializeGraph(nodes: EditorNode[], edges: Edge[]) {
             node_key: node.id,
             type: node.type as WorkflowNode['type'],
             configuration: {
-                label: node.data.label,
+                ...node.data,
             },
             position: node.position,
         })),
