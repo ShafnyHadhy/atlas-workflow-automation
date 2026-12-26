@@ -13,9 +13,18 @@ class CreateWorkspace
     public function execute(User $user, string $name): Workspace
     {
         return DB::transaction(function () use ($user, $name) {
+            $baseSlug = Str::slug($name);
+            $slug = $baseSlug;
+            $suffix = 2;
+
+            while (Workspace::query()->where('slug', $slug)->exists()) {
+                $slug = "{$baseSlug}-{$suffix}";
+                $suffix++;
+            }
+
             $workspace = Workspace::create([
                 'name' => $name,
-                'slug' => Str::slug($name),
+                'slug' => $slug,
             ]);
 
             $workspace->memberships()->create([
