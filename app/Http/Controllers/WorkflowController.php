@@ -44,6 +44,8 @@ class WorkflowController extends Controller
         Workflow $workflow,
     ): Response {
 
+        $this->authorize('view', $workflow);
+
         $workflow->load([
             'draftVersion.nodes',
             'draftVersion.edges',
@@ -93,6 +95,9 @@ class WorkflowController extends Controller
         Workflow $workflow,
         CreateWorkflowDraft $createWorkflowDraft,
     ): RedirectResponse {
+
+        $this->authorize('update', $workflow);
+
         $createWorkflowDraft->execute($workflow);
 
         return redirect()->route(
@@ -110,6 +115,9 @@ class WorkflowController extends Controller
         WorkflowVersion $version,
         PublishWorkflowVersion $publishWorkflowVersion,
     ): RedirectResponse {
+
+        $this->authorize('publish', $workflow);
+
         $publishWorkflowVersion->execute($version);
 
         return redirect()->route(
@@ -126,6 +134,9 @@ class WorkflowController extends Controller
         Workflow $workflow,
         WorkflowVersion $version,
     ): Response {
+
+        $this->authorize('view', $workflow);
+
         $workflow->load([
             'draftVersion.nodes',
             'draftVersion.edges',
