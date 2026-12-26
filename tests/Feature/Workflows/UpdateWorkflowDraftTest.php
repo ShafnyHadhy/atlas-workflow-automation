@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Workflows;
 
+use App\Actions\Workflows\CreateWorkflow;
+use App\Actions\Workflows\PublishWorkflowVersion;
 use App\Actions\Workflows\UpdateWorkflowDraft;
 use App\Enums\WorkflowNodeType;
 use App\Enums\WorkflowVersionStatus;
@@ -14,6 +16,7 @@ use App\Models\WorkspaceMembership;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
 class UpdateWorkflowDraftTest extends TestCase
@@ -110,40 +113,38 @@ class UpdateWorkflowDraftTest extends TestCase
     {
         $workspace = Workspace::factory()->create();
 
-        $workflow = Workflow::factory()->create([
-            'workspace_id' => $workspace->id,
-        ]);
-
-        $version = WorkflowVersion::factory()->create([
-            'workflow_id' => $workflow->id,
-            'version_number' => 1,
-            'status' => WorkflowVersionStatus::Published,
-        ]);
-
-        $node = WorkflowNode::factory()->create([
-            'workflow_version_id' => $version->id,
-            'node_key' => (string) Str::uuid(),
-            'type' => WorkflowNodeType::Trigger,
-        ]);
-
-        $this->expectException(\LogicException::class);
-
-        app(UpdateWorkflowDraft::class)->execute(
-            version: $version,
-            nodes: [
-                [
-                    'node_key' => (string) Str::uuid(),
-                    'type' => WorkflowNodeType::End,
-                    'configuration' => [],
-                    'position' => ['x' => 100, 'y' => 100],
-                ],
-            ],
-            edges: [],
+        $workflow = app(CreateWorkflow::class)->execute(
+            workspace: $workspace,
+            name: 'Invoice Processing',
         );
 
-        $this->assertDatabaseHas('workflow_nodes', [
-            'id' => $node->id,
-        ]);
+        $draft = $workflow->versions()->firstOrFail();
+
+        $version = app(PublishWorkflowVersion::class)->execute($draft);
+
+        $node = $version->nodes()->firstOrFail();
+
+        try {
+            app(UpdateWorkflowDraft::class)->execute(
+                version: $version,
+                nodes: [
+                    [
+                        'node_key' => (string) Str::uuid(),
+                        'type' => WorkflowNodeType::End,
+                        'configuration' => [],
+                        'position' => ['x' => 100, 'y' => 100],
+                    ],
+                ],
+                edges: [],
+            );
+
+            $this->fail('Expected a ValidationException was not thrown.');
+        } catch (ValidationException) {
+            $this->assertDatabaseHas('workflow_nodes', [
+                'id' => $node->id,
+                'workflow_version_id' => $version->id,
+            ]);
+        }
     }
 
     public function test_failed_graph_update_rolls_back_the_entire_change(): void
@@ -275,6 +276,15 @@ class UpdateWorkflowDraftTest extends TestCase
         $newTriggerNodeKey = (string) Str::uuid();
         $newActionNodeKey = (string) Str::uuid();
 
+        $actionConfiguration = [
+            'action' => 'send_email',
+            'recipient' => 'customer@example.com',
+            'options' => [
+                'subject' => 'Order confirmation',
+                'send_copy' => true,
+            ],
+        ];
+
         $response = $this
             ->actingAs($user)
             ->put(
@@ -293,9 +303,7 @@ class UpdateWorkflowDraftTest extends TestCase
                         [
                             'node_key' => $newActionNodeKey,
                             'type' => 'action',
-                            'configuration' => [
-                                'action' => 'send_email',
-                            ],
+                            'configuration' => $actionConfiguration,
                             'position' => [
                                 'x' => 200,
                                 'y' => 250,
@@ -313,6 +321,16 @@ class UpdateWorkflowDraftTest extends TestCase
             );
 
         $response->assertRedirect();
+
+        $savedAction = WorkflowNode::query()
+            ->where('workflow_version_id', $version->id)
+            ->where('node_key', $newActionNodeKey)
+            ->firstOrFail();
+
+        $this->assertEqualsCanonicalizing(
+            $actionConfiguration,
+            $savedAction->configuration,
+        );
 
         $this->assertDatabaseCount('workflow_nodes', 2);
         $this->assertDatabaseCount('workflow_edges', 1);
@@ -509,5 +527,56 @@ class UpdateWorkflowDraftTest extends TestCase
             );
 
         $response->assertNotFound();
+    }
+
+    public function test_viewer_cannot_update_a_draft(): void
+    {
+        $user = User::factory()->create([
+            'email_verified_at' => now(),
+        ]);
+
+        $workspace = Workspace::factory()->create();
+
+        WorkspaceMembership::factory()->create([
+            'user_id' => $user->id,
+            'workspace_id' => $workspace->id,
+            'role' => 'viewer',
+        ]);
+
+        $workflow = Workflow::factory()->create([
+            'workspace_id' => $workspace->id,
+        ]);
+
+        $version = WorkflowVersion::factory()->create([
+            'workflow_id' => $workflow->id,
+            'version_number' => 1,
+            'status' => WorkflowVersionStatus::Draft,
+        ]);
+
+        $nodeKey = (string) Str::uuid();
+
+        $response = $this->actingAs($user)->put(
+            "/workspaces/{$workspace->slug}/workflows/{$workflow->slug}/versions/{$version->id}",
+            [
+                'nodes' => [
+                    [
+                        'node_key' => $nodeKey,
+                        'type' => WorkflowNodeType::Trigger,
+                        'configuration' => [],
+                        'position' => [
+                            'x' => 100,
+                            'y' => 100,
+                        ],
+                    ],
+                ],
+                'edges' => [],
+            ]
+        );
+
+        $response->assertForbidden();
+
+        $this->assertDatabaseMissing('workflow_nodes', [
+            'node_key' => $nodeKey,
+        ]);
     }
 }

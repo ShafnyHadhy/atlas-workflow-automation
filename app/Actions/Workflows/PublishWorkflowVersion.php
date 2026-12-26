@@ -37,12 +37,15 @@ class PublishWorkflowVersion
 
             // Archive the previous published version first to satisfy
             // the unique partial index allowing only one published version.
-            $workflow->versions()
+            $published = $workflow->versions()
                 ->where('status', WorkflowVersionStatus::Published->value)
-                ->update([
-                    'status' => WorkflowVersionStatus::Archived->value,
-                    'updated_at' => now(),
-                ]);
+                ->lockForUpdate()
+                ->first();
+
+            if ($published) {
+                $published->status = WorkflowVersionStatus::Archived;
+                $published->save();
+            }
 
             $draft->status = WorkflowVersionStatus::Published;
             $draft->published_at = now();
