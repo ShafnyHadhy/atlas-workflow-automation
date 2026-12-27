@@ -3,6 +3,8 @@
 namespace Tests\Feature\Workflows;
 
 use App\Actions\Workflows\CreateWorkflow;
+use App\Actions\Workflows\PublishWorkflowVersion;
+use App\Enums\WorkflowVersionStatus;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Models\WorkspaceMembership;
@@ -81,5 +83,103 @@ class WorkflowVersionEndpointsTest extends TestCase
                 ->has('selected_version.nodes')
                 ->has('selected_version.edges')
             );
+    }
+
+    public function test_viewer_cannot_create_a_new_draft(): void
+    {
+        $user = User::factory()->create([
+            'email_verified_at' => now(),
+        ]);
+
+        $workspace = Workspace::factory()->create();
+
+        WorkspaceMembership::factory()->create([
+            'user_id' => $user->id,
+            'workspace_id' => $workspace->id,
+            'role' => 'viewer',
+        ]);
+
+        $workflow = app(CreateWorkflow::class)->execute(
+            workspace: $workspace,
+            name: 'Invoice Processing',
+        );
+
+        app(PublishWorkflowVersion::class)->execute(
+            $workflow->versions()->firstOrFail(),
+        );
+
+        $response = $this->actingAs($user)->post(
+            "/workspaces/{$workspace->slug}/workflows/{$workflow->slug}/drafts"
+        );
+
+        $response->assertForbidden();
+
+        $this->assertDatabaseCount('workflow_versions', 1);
+    }
+
+    public function test_member_cannot_publish_a_version(): void
+    {
+        $user = User::factory()->create([
+            'email_verified_at' => now(),
+        ]);
+
+        $workspace = Workspace::factory()->create();
+
+        WorkspaceMembership::factory()->create([
+            'user_id' => $user->id,
+            'workspace_id' => $workspace->id,
+            'role' => 'member',
+        ]);
+
+        $workflow = app(CreateWorkflow::class)->execute(
+            workspace: $workspace,
+            name: 'Invoice Processing',
+        );
+
+        $version = $workflow->versions()->firstOrFail();
+
+        $response = $this->actingAs($user)->post(
+            "/workspaces/{$workspace->slug}/workflows/{$workflow->slug}/versions/{$version->id}/publish"
+        );
+
+        $response->assertForbidden();
+
+        $this->assertSame(
+            WorkflowVersionStatus::Draft,
+            $version->fresh()->status,
+        );
+    }
+
+    public function test_viewer_cannot_publish_a_version(): void
+    {
+        $user = User::factory()->create([
+            'email_verified_at' => now(),
+        ]);
+
+        $workspace = Workspace::factory()->create();
+
+        WorkspaceMembership::factory()->create([
+            'user_id' => $user->id,
+            'workspace_id' => $workspace->id,
+            'role' => 'viewer',
+        ]);
+
+        $workflow = app(CreateWorkflow::class)->execute(
+            workspace: $workspace,
+            name: 'Invoice Processing',
+        );
+
+        $version = $workflow->versions()->firstOrFail();
+
+        $response = $this->actingAs($user)->post(
+            "/workspaces/{$workspace->slug}/workflows/{$workflow->slug}/versions/{$version->id}/publish"
+        );
+
+        $response->assertForbidden();
+
+        $this->assertSame(
+            WorkflowVersionStatus::Draft,
+            $version->fresh()->status,
+        );
     }
 }

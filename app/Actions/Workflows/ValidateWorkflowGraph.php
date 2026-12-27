@@ -15,9 +15,9 @@ class ValidateWorkflowGraph
         $nodes = $version->nodes;
         $edges = $version->edges;
 
-        if ($nodes->isEmpty()) {
+        if ($nodes->count() < 2) {
             throw ValidationException::withMessages([
-                'graph' => 'A workflow must contain at least one node.',
+                'graph' => 'A workflow must contain at least a Trigger and an End node.',
             ]);
         }
 
@@ -48,6 +48,7 @@ class ValidateWorkflowGraph
         $adjacency = array_fill_keys($nodeKeys, []);
         $reverseAdjacency = array_fill_keys($nodeKeys, []);
         $inDegree = array_fill_keys($nodeKeys, 0);
+        $outDegree = array_fill_keys($nodeKeys, 0);
 
         foreach ($edges as $edge) {
             if (
@@ -72,6 +73,32 @@ class ValidateWorkflowGraph
                 $edge->source_node_key;
 
             $inDegree[$edge->target_node_key]++;
+            $outDegree[$edge->source_node_key]++;
+        }
+
+        if (count($edges) !== count($nodeKeys) - 1) {
+            throw ValidationException::withMessages([
+                'graph' => 'A linear workflow must contain exactly one fewer edge than nodes.',
+            ]);
+        }
+
+        foreach ($nodes as $node) {
+            $key = $node->node_key;
+
+            $expectedDegrees = match ($node->type) {
+                WorkflowNodeType::Trigger => [0, 1],
+                WorkflowNodeType::Action => [1, 1],
+                WorkflowNodeType::End => [1, 0],
+            };
+
+            if (
+                $inDegree[$key] !== $expectedDegrees[0] ||
+                $outDegree[$key] !== $expectedDegrees[1]
+            ) {
+                throw ValidationException::withMessages([
+                    'graph' => 'Workflow nodes must form one linear path from Trigger to End.',
+                ]);
+            }
         }
 
         // Kahn's algorithm: a directed acyclic graph must

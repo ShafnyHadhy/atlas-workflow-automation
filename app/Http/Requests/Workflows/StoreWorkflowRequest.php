@@ -2,6 +2,9 @@
 
 namespace App\Http\Requests\Workflows;
 
+use App\Models\User;
+use App\Models\Workflow;
+use App\Models\Workspace;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -12,7 +15,12 @@ class StoreWorkflowRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return true;
+        $user = $this->user();
+        $workspace = $this->route('workspace');
+
+        return $user instanceof User
+            && $workspace instanceof Workspace
+            && $user->can('create', [Workflow::class, $workspace]);
     }
 
     /**

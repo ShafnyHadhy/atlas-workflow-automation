@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Validation\ValidationException;
 
 /**
  * @property WorkflowVersionStatus $status
@@ -50,5 +51,40 @@ class WorkflowVersion extends Model
     public function edges(): HasMany
     {
         return $this->hasMany(WorkflowEdge::class);
+    }
+
+    protected static function booted(): void
+    {
+        static::updating(function (WorkflowVersion $version): void {
+            $originalStatus = $version->getRawOriginal('status');
+
+            $metadataIsDirty = $version->isDirty([
+                'version_number',
+                'published_at',
+                'status',
+            ]);
+
+            if (! $metadataIsDirty) {
+                return;
+            }
+
+            if ($originalStatus === WorkflowVersionStatus::Archived->value) {
+                throw ValidationException::withMessages([
+                    'version' => 'Archived workflow versions are immutable.',
+                ]);
+            }
+
+            if ($originalStatus === WorkflowVersionStatus::Published->value) {
+                $isValidArchival = $version->isDirty('status')
+                    && $version->status === WorkflowVersionStatus::Archived
+                    && ! $version->isDirty(['version_number', 'published_at']);
+
+                if (! $isValidArchival) {
+                    throw ValidationException::withMessages([
+                        'version' => 'Published workflow version metadata cannot be changed.',
+                    ]);
+                }
+            }
+        });
     }
 }

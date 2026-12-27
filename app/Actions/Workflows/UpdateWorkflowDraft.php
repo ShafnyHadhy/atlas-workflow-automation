@@ -3,8 +3,10 @@
 namespace App\Actions\Workflows;
 
 use App\Enums\WorkflowVersionStatus;
+use App\Models\Workflow;
 use App\Models\WorkflowVersion;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
  * @phpstan-type WorkflowNodePayload array{
@@ -33,24 +35,32 @@ class UpdateWorkflowDraft
         array $nodes,
         array $edges,
     ): bool {
-
         return DB::transaction(function () use ($version, $nodes, $edges) {
+            $workflow = Workflow::query()
+                ->whereKey($version->workflow_id)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-            if ($version->status !== WorkflowVersionStatus::Draft) {
-                throw new \LogicException(
-                    'Only draft workflow versions can be updated.'
-                );
+            $draft = $workflow->versions()
+                ->whereKey($version->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($draft->status !== WorkflowVersionStatus::Draft) {
+                throw ValidationException::withMessages([
+                    'version' => 'Only draft workflow versions can be updated.',
+                ]);
             }
 
-            $version->nodes()->delete();
-            $version->edges()->delete();
+            $draft->nodes()->delete();
+            $draft->edges()->delete();
 
             foreach ($nodes as $node) {
-                $version->nodes()->create($node);
+                $draft->nodes()->create($node);
             }
 
             foreach ($edges as $edge) {
-                $version->edges()->create($edge);
+                $draft->edges()->create($edge);
             }
 
             return true;

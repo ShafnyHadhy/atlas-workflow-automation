@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests\Workflows;
 
+use App\Models\User;
+use App\Models\Workflow;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Contracts\Validation\Validator;
@@ -11,7 +13,12 @@ class UpdateWorkflowDraftRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        $user = $this->user();
+        $workflow = $this->route('workflow');
+
+        return $user instanceof User
+            && $workflow instanceof Workflow
+            && $user->can('update', $workflow);
     }
 
     /**

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\WorkflowNodeType;
+use App\Models\Concerns\BelongsToDraftWorkflowVersion;
 use Database\Factories\WorkflowNodeFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -15,6 +16,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class WorkflowNode extends Model
 {
+    use BelongsToDraftWorkflowVersion;
+
     /** @use HasFactory<WorkflowNodeFactory> */
     use HasFactory;
 
