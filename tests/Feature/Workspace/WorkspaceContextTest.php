@@ -6,7 +6,7 @@ use App\Models\WorkspaceMembership;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-Class WorkspaceContextTest extends TestCase
+class WorkspaceContextTest extends TestCase
 {
     use RefreshDatabase;
 

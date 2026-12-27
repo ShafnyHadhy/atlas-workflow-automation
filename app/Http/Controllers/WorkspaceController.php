@@ -12,7 +12,6 @@ use Inertia\Response;
 
 class WorkspaceController extends Controller
 {
-
     public function index(Request $request): Response
     {
         $workspaces = $request->user()
@@ -27,7 +26,7 @@ class WorkspaceController extends Controller
                 ->where('workspaces.id', $activeWorkspaceId)
                 ->exists();
 
-            if( !$hasAccess ){
+            if (! $hasAccess) {
                 $request->session()->forget('active_workspace_id');
 
                 $activeWorkspaceId = null;
@@ -40,7 +39,7 @@ class WorkspaceController extends Controller
         ]);
     }
 
-    public function store( StoreWorkspaceRequest $request, CreateWorkspace $createWorkspace): RedirectResponse
+    public function store(StoreWorkspaceRequest $request, CreateWorkspace $createWorkspace): RedirectResponse
     {
         $createWorkspace->execute(
             $request->user(),
@@ -52,8 +51,14 @@ class WorkspaceController extends Controller
 
     public function show(Workspace $workspace): Response
     {
+        $workflows = $workspace->workflows()
+            ->with('draftVersion')
+            ->latest()
+            ->get();
+
         return Inertia::render('workspaces/show', [
             'workspace' => $workspace,
+            'workflows' => $workflows,
         ]);
     }
 

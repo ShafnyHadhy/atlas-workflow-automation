@@ -2,9 +2,9 @@
 
 namespace Tests\Feature\Workspace;
 
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use App\Models\User;
 use App\Models\Workspace;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class WorkspaceCreationTest extends TestCase
@@ -97,5 +97,43 @@ class WorkspaceCreationTest extends TestCase
         $response->assertSessionHasErrors('name');
 
         $this->assertDatabaseCount('workspaces', 0);
+    }
+
+    public function test_duplicate_workspace_names_generate_unique_slugs(): void
+    {
+        $user = User::factory()->create([
+            'email_verified_at' => now(),
+        ]);
+
+        $this->actingAs($user);
+
+        $this->post('/workspaces', [
+            'name' => 'Acme Finance',
+        ])->assertRedirect();
+
+        $this->post('/workspaces', [
+            'name' => 'Acme Finance',
+        ])->assertRedirect();
+
+        $this->post('/workspaces', [
+            'name' => 'Acme Finance',
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('workspaces', [
+            'name' => 'Acme Finance',
+            'slug' => 'acme-finance',
+        ]);
+
+        $this->assertDatabaseHas('workspaces', [
+            'name' => 'Acme Finance',
+            'slug' => 'acme-finance-2',
+        ]);
+
+        $this->assertDatabaseHas('workspaces', [
+            'name' => 'Acme Finance',
+            'slug' => 'acme-finance-3',
+        ]);
+
+        $this->assertDatabaseCount('workspaces', 3);
     }
 }
